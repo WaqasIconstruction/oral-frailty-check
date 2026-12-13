@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oral Frailty Check</title>
+<meta name="claude:search" content="Phone screening tool for oral frailty in older adults, in English and Japanese. The person records a short video saying ta-ta-ta, the page counts syllables per second from the sound, then four short questions complete the Oral Frailty 5-item Checklist (OF-5). Shows the score, a waveform with detected syllables, and a result summary to copy. Also called an oral function check or oral diadochokinesis test.">
+<meta name="theme-color" content="#0e3d7e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one narrow column for a phone held in the hand; one task per screen; large targets for older users. */
+:root{
+  --page:#f4f6f8; --surface:#ffffff; --ink:#191919; --ink2:#5f6368; --rule:#dfe3e8; --accent:#0e3d7e; --on-accent:#ffffff;
+  --mark:#f47230; --wave:#257de0; --band:#e6effb; --good:#006c10; --goodbg:#e7f4e9; --warn:#8a4b00; --warnbg:#fdf0dc;
+  --display:"Source Serif 4",Georgia,serif; --body:"IBM Plex Sans","IBM Plex Sans JP","Hiragino Sans","Yu Gothic",Meiryo,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#a3a3a3; --rule:#333; --accent:#84b9f3; --on-accent:#0b1a2e;
+  --mark:#f08a55; --wave:#519ced; --band:#17253a; --good:#53c556; --goodbg:#11260f; --warn:#f2b866; --warnbg:#2c2110; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#a3a3a3; --rule:#333; --accent:#84b9f3; --on-accent:#0b1a2e;
+  --mark:#f08a55; --wave:#519ced; --band:#17253a; --good:#53c556; --goodbg:#11260f; --warn:#f2b866; --warnbg:#2c2110; color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--page);color:var(--ink);font:18px/1.55 var(--body);padding:14px 16px 48px}
+main{max-width:560px;margin:0 auto;display:grid;gap:16px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{font:600 18px/1.2 var(--display)}
+.lang{flex:none}
+.lang{display:flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.lang button{white-space:nowrap;font:500 15px var(--body);padding:8px 12px;border:0;background:var(--surface);color:var(--ink);min-height:40px}
+.lang button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.steps{display:flex;gap:6px}
+.steps span{flex:1;height:5px;border-radius:3px;background:var(--rule)}
+.steps span.on{background:var(--accent)}
+h1{font:600 27px/1.2 var(--display);margin:0;text-wrap:balance}
+h2{font:600 19px/1.3 var(--body);margin:0}
+p{margin:0}
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:18px;display:grid;gap:12px;min-width:0}
+.muted{color:var(--ink2);font-size:15.5px}
+button,.btn{font:600 18px var(--body);border-radius:10px;min-height:56px;padding:12px 18px;border:1.5px solid var(--accent);background:var(--surface);color:var(--accent);cursor:pointer;text-align:center;display:block;width:100%}
+.primary{background:var(--accent);color:var(--on-accent)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,.btn:focus-within,input:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+.btn input{position:absolute;width:1px;height:1px;opacity:0}
+.btn{position:relative}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ol.how{margin:0;padding-left:22px;display:grid;gap:6px}
+.say{font:600 30px/1.2 var(--display);text-align:center;padding:10px;border:2px dashed var(--rule);border-radius:10px;letter-spacing:.04em}
+video{width:100%;max-height:300px;border-radius:10px;background:#000}
+canvas{width:100%;height:150px;display:block;border-radius:8px;background:var(--surface);border:1px solid var(--rule);touch-action:manipulation}
+.metric{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.metric b{font:600 46px/1 var(--display);font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font-weight:600;font-size:15.5px;border-radius:999px;padding:4px 12px}
+.pill.good{background:var(--goodbg);color:var(--good)}
+.pill.warn{background:var(--warnbg);color:var(--warn)}
+.note{background:var(--band);border-radius:10px;padding:12px 14px;font-size:16px}
+.alert{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:12px 14px;font-size:16px}
+.q{display:grid;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--rule)}
+.q:last-of-type{border-bottom:0;padding-bottom:0}
+.q .row button{min-height:52px}
+.q button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+input[type=number],input[type=text]{font:500 22px var(--body);padding:10px 12px;border:1.5px solid var(--rule);border-radius:10px;width:100%;background:var(--surface);color:var(--ink);min-height:54px}
+.score{font:600 64px/1 var(--display);font-variant-numeric:tabular-nums}
+.score small{font-size:26px;font-weight:500;color:var(--ink2)}
+ul.items{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:16.5px}
+ul.items li{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start}
+.dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--ink2);margin-top:3px}
+.dot.hit{background:var(--mark);border-color:var(--mark)}
+details{font-size:15.5px}
+summary{font-weight:600;cursor:pointer;padding:6px 0}
+table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid var(--rule);padding:6px 4px;text-align:left}
+.tablewrap{overflow-x:auto}
+.bar{height:14px;border-radius:7px;background:var(--rule);overflow:hidden}
+.bar span{display:block;height:100%;width:0;background:var(--mark)}
+#pv{transform:scaleX(-1)}
+.count{font:600 64px/1.1 var(--display);text-align:center;min-height:76px}
+canvas.photo{height:auto;max-height:70vh;cursor:crosshair}
+.grid9{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:300px;margin:0 auto;width:100%}
+.grid9 button{min-height:64px;font-size:24px;padding:4px;border-color:var(--rule);color:var(--ink)}
+.grid9 button[data-s="1"]{background:var(--warnbg);color:var(--warn);border-color:var(--warn)}
+.grid9 button[data-s="2"]{background:var(--mark);color:#fff;border-color:var(--mark)}
+.grid9 button[data-s="0"]{background:var(--goodbg);color:var(--good);border-color:var(--good)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:no-preference){.card{animation:in .18s ease-out}}
+@keyframes in{from{transform:translateY(4px)}to{transform:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div class="brand" data-t="brand"></div>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" id="lang-en" aria-pressed="true">English</button>
+      <button type="button" id="lang-ja" aria-pressed="false">日本語</button>
+    </div>
+  </div>
+  <div class="steps" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+
+  <!-- 0 intro -->
+  <section id="s0" class="card">
+    <h1 data-t="introTitle"></h1>
+    <p data-t="introBody"></p>
+    <ol class="how"><li data-t="how1"></li><li data-t="how2"></li><li data-t="how3"></li></ol>
+    <p class="note" data-t="privacy"></p>
+    <button type="button" class="primary" id="start" data-t="start"></button>
+    <p class="muted" data-t="notDiagnosis"></p>
+  </section>
+
+  <!-- 1 speech test -->
+  <section id="s1" class="card" hidden>
+    <h1 data-t="odkTitle"></h1>
+    <div id="rec-ui" style="display:grid;gap:12px">
+      <ol class="how"><li data-t="odk1"></li><li data-t="odk2"></li><li data-t="odk3"></li></ol>
+      <div class="say" data-t="say"></div>
+      <p class="alert" id="live-denied" hidden data-t="liveDenied"></p>
+      <button type="button" class="primary" id="live" data-t="liveStart" hidden></button>
+      <label class="btn primary" id="cam-label"><span data-t="recVideo"></span><input type="file" id="file-cam" accept="video/*" capture="user"></label>
+      <label class="btn"><span data-t="pickFile"></span><input type="file" id="file-any" accept="video/*,audio/*"></label>
+      <button type="button" id="skip-odk" data-t="skipOdk"></button>
+    </div>
+    <div id="live-ui" hidden style="display:grid;gap:12px">
+      <video id="pv" muted playsinline autoplay></video>
+      <div class="count" id="live-count" aria-live="assertive"></div>
+      <p id="live-msg" style="text-align:center;font-weight:600"></p>
+      <div class="bar"><span id="live-bar"></span></div>
+      <button type="button" id="live-cancel" data-t="cancel"></button>
+    </div>
+    <div id="busy" class="note" hidden data-t="busy"></div>
+    <div id="ana" hidden style="display:grid;gap:12px">
+      <video id="vid" controls playsinline preload="metadata"></video>
+      <div id="needplay" hidden style="display:grid;gap:10px">
+        <p class="alert" data-t="needPlay"></p>
+        <button type="button" class="primary" id="playcap" data-t="playCap"></button>
+      </div>
+      <div id="res" hidden style="display:grid;gap:12px">
+        <div class="metric"><b id="rate">–</b><span data-t="perSec"></span><span id="odk-pill" class="pill"></span></div>
+        <p class="muted" id="countline"></p>
+        <canvas id="cv" width="1040" height="300" role="img" aria-label="Sound level with detected syllables"></canvas>
+        <p class="muted" data-t="chartHelp"></p>
+        <div class="row"><button type="button" id="minus1" data-t="minus1"></button><button type="button" id="plus1" data-t="plus1"></button></div>
+        <p class="alert" id="flag" hidden></p>
+        <details id="study">
+          <summary data-t="studyTitle"></summary>
+          <label style="display:grid;gap:6px"><span class="muted" data-t="refLabel"></span>
+          <input type="number" id="ref" step="0.1" min="0" max="15" inputmode="decimal" placeholder="6.2"></label>
+        </details>
+      </div>
+      <p class="alert" id="fail" hidden></p>
+      <div class="row">
+        <button type="button" id="retake" data-t="retake"></button>
+        <button type="button" class="primary" id="odk-next" data-t="next" disabled></button>
+      </div>
+    </div>
+    <div id="manual" hidden style="display:grid;gap:12px">
+      <h2 data-t="manualTitle"></h2>
+      <p class="muted" data-t="manualBody"></p>
+      <div class="q" style="border:0;padding:0">
+        <div class="row"><button type="button" data-art="1" aria-pressed="false" data-t="yes"></button><button type="button" data-art="0" aria-pressed="false" data-t="no"></button></div>
+      </div>
+      <div class="row">
+        <button type="button" id="manual-back" data-t="back"></button>
+        <button type="button" class="primary" id="manual-next" data-t="next" disabled></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 questions -->
+  <section id="s2" class="card" hidden>
+    <h1 data-t="qTitle"></h1>
+    <div class="q">
+      <h2 data-t="qTeeth"></h2>
+      <p class="muted" data-t="qTeethHelp"></p>
+      <input type="number" id="teeth" inputmode="numeric" min="0" max="32" placeholder="0–32" aria-label="Number of natural teeth">
+      <details id="tc">
+        <summary data-t="tcTitle"></summary>
+        <div style="display:grid;gap:10px">
+          <p class="muted" data-t="tcHelp"></p>
+          <label class="btn"><span data-t="tcPhoto"></span><input type="file" id="tc-file" accept="image/*"></label>
+          <canvas id="tc-cv" class="photo" hidden role="img" aria-label="Photo with counted teeth"></canvas>
+          <p id="tc-line" style="font-weight:600"></p>
+          <div class="row"><button type="button" id="tc-more" data-t="tcMore" disabled></button><button type="button" class="primary" id="tc-use" data-t="tcUse" disabled></button></div>
+          <button type="button" id="tc-reset" data-t="tcReset"></button>
+        </div>
+      </details>
+    </div>
+    <div class="q" data-q="chew"><h2 data-t="qChew"></h2><div class="row"><button type="button" data-v="1" aria-pressed="false" data-t="yes"></button><button type="button" data-v="0" aria-pressed="false" data-t="no"></button></div></div>
+    <div class="q" data-q="swallow"><h2 data-t="qSwallow"></h2><div class="row"><button type="button" data-v="1" aria-pressed="false" data-t="yes"></button><button type="button" data-v="0" aria-pressed="false" data-t="no"></button></div></div>
+    <div class="q" data-q="dry"><h2 data-t="qDry"></h2><div class="row"><button type="button" data-v="1" aria-pressed="false" data-t="yes"></button><button type="button" data-v="0" aria-pressed="false" data-t="no"></button></div></div>
+    <div class="row">
+      <button type="button" id="q-back" data-t="back"></button>
+      <button type="button" class="primary" id="q-next" data-t="seeResult" disabled></button>
+    </div>
+  </section>
+
+  <!-- 3 result -->
+  <section id="s3" class="card" hidden>
+    <h1 data-t="rTitle"></h1>
+    <div class="metric"><span class="score"><span id="score">0</span><small>/5</small></span><span id="r-pill" class="pill"></span></div>
+    <p id="r-text"></p>
+    <ul class="items" id="r-items"></ul>
+    <p class="note" data-t="context"></p>
+    <p class="muted" data-t="notDiagnosis"></p>
+    <label style="display:grid;gap:6px"><span class="muted" data-t="idLabel"></span><input type="text" id="pid" maxlength="24" autocomplete="off"></label>
+    <div class="row">
+      <button type="button" id="copy" data-t="copy"></button>
+      <button type="button" class="primary" id="again" data-t="again"></button>
+    </div>
+    <p class="muted" id="copied" hidden></p>
+    <details id="ext">
+      <summary data-t="extTitle"></summary>
+      <div style="display:grid;gap:14px">
+        <p class="muted" data-t="extIntro"></p>
+        <div class="q">
+          <h2 data-t="tciTitle"></h2>
+          <p class="muted" data-t="tciHelp"></p>
+          <label class="btn"><span data-t="tciPhoto"></span><input type="file" id="tci-file" accept="image/*"></label>
+          <img id="tci-img" hidden alt="" style="width:100%;border-radius:10px">
+          <p class="muted" data-t="tciBack" style="text-align:center"></p>
+          <div id="tci-grid" class="grid9"></div>
+          <p class="muted" data-t="tciTip" style="text-align:center"></p>
+          <p id="tci-line" style="font-weight:600"></p>
+          <button type="button" id="tci-clear" data-t="tciClear"></button>
+        </div>
+        <div class="q">
+          <h2 data-t="rsstTitle"></h2>
+          <p class="muted" data-t="rsstHelp"></p>
+          <div class="count" id="rsst-n">–</div>
+          <div class="bar"><span id="rsst-bar"></span></div>
+          <div class="row"><button type="button" id="rsst-start" data-t="rsstStart"></button><button type="button" class="primary" id="rsst-tap" data-t="rsstTap" disabled></button></div>
+          <p id="rsst-line" style="font-weight:600"></p>
+        </div>
+      </div>
+    </details>
+    <details id="session" hidden>
+      <summary data-t="sessionTitle"></summary>
+      <div class="tablewrap"><table id="log"></table></div>
+      <p id="study-stats" class="note" hidden style="margin-top:10px;white-space:pre-line"></p>
+      <button type="button" id="copycsv" data-t="copyCsv" style="margin-top:10px"></button>
+      <button type="button" id="clearlog" data-t="clearLog" style="margin-top:10px"></button>
+    </details>
+    <details>
+      <summary data-t="aboutTitle"></summary>
+      <div id="about" style="display:grid;gap:8px"></div>
+    </details>
+  </section>
+</main>
+
+<script>
+// Oral diadochokinesis (ODK) syllable counter, version 2.
+// Input: mono Float32Array of audio samples and its sample rate.
+// Output: syllable times, rate per second over the standard 5-second window, and quality flags.
+// Pure function: no browser APIs, so the same code runs in the page and in the Node tests.
+//
+// Method: (1) keep the vowel band (200 Hz to 2.5 kHz) so the vowel of each "ta" dominates the
+// consonant burst; (2) short-time loudness in dB; (3) estimate the syllable period from the
+// autocorrelation of the loudness curve; (4) pick loudness peaks, allowing at most one peak per
+// 0.6 period, which removes the double peak (burst + vowel) that a single syllable can produce.
+var ODK_VERSION = "2.1";
+function analyseODK(x, sr, opts) {
+  opts = opts || {};
+  var WIN_S = opts.windowSeconds || 5;
+  var hop = Math.max(1, Math.round(sr * 0.005));
+  var win = Math.max(hop, Math.round(sr * 0.020));
+  var n = x.length, i, f, k;
+  // 1) band-limit: first-order high-pass at 200 Hz, then two first-order low-passes at 2.5 kHz
+  var dt = 1 / sr, rc = 1 / (2 * Math.PI * 200), a = rc / (rc + dt);
+  var rl = 1 / (2 * Math.PI * 2500), b = dt / (rl + dt);
+  var y = new Float32Array(n), py = 0, px = 0, l1 = 0, l2 = 0;
+  for (i = 0; i < n; i++) {
+    py = a * (py + x[i] - px); px = x[i];
+    l1 += b * (py - l1); l2 += b * (l1 - l2);
+    y[i] = l2;
+  }
+  // 2) short-time energy in dB, 20 ms window, 5 ms hop, then 25 ms smoothing
+  var nf = Math.max(0, Math.floor((n - win) / hop) + 1);
+  var cs = new Float64Array(n + 1);
+  for (i = 0; i < n; i++) cs[i + 1] = cs[i] + y[i] * y[i];
+  var db = new Float32Array(nf);
+  for (f = 0; f < nf; f++) db[f] = 10 * Math.log10((cs[f * hop + win] - cs[f * hop]) / win + 1e-12);
+  var sm = new Float32Array(nf);
+  for (f = 0; f < nf; f++) {
+    var s = 0, c = 0;
+    for (k = -2; k <= 2; k++) if (f + k >= 0 && f + k < nf) { s += db[f + k]; c++; }
+    sm[f] = s / c;
+  }
+  var frameS = hop / sr;
+  var frameT = function (fr) { return (fr * hop + win / 2) / sr; };
+  var out = { version: ODK_VERSION, env: sm, hopSeconds: frameS, envOffset: win / 2 / sr, duration: n / sr,
+              peaks: [], count: 0, rate: null, ok: false, flags: [] };
+  if (nf < 40) { out.flags.push("too_short"); return out; }
+  // 3) levels
+  var sorted = Array.prototype.slice.call(sm).sort(function (p, q) { return p - q; });
+  var qt = function (p) { return sorted[Math.min(nf - 1, Math.max(0, Math.floor(p * nf)))]; };
+  var floor = qt(0.10), top = qt(0.97);
+  // digital silence would make the range meaningless: never let the floor sit more than 45 dB under the top
+  if (floor < top - 45) floor = top - 45;
+  var DR = top - floor;
+  out.floorDb = floor; out.topDb = top; out.dynamicRange = DR;
+  if (DR < 10) { out.flags.push("low_signal"); return out; }
+  var minProm = Math.min(5, Math.max(3.5, 0.12 * DR));
+  var minHeight = floor + 0.35 * DR;
+  // 4) candidate peaks: local maxima that are high, prominent and at least 45 ms wide
+  var prom = function (fr) {
+    var h = sm[fr], l = h, r = h, j;
+    for (j = fr - 1; j >= 0 && sm[j] <= h; j--) if (sm[j] < l) l = sm[j];
+    for (j = fr + 1; j < nf && sm[j] <= h; j++) if (sm[j] < r) r = sm[j];
+    return h - Math.max(l, r);
+  };
+  var cand = [], weak = [];
+  for (f = 1; f < nf - 1; f++) {
+    if (!(sm[f] >= minHeight && sm[f] > sm[f - 1] && sm[f] >= sm[f + 1])) continue;
+    var p = prom(f);
+    if (p < minProm) { if (p >= 1.5) weak.push({ f: f, t: frameT(f), h: sm[f], p: p }); continue; }
+    var lo = f, hi = f, lim = sm[f] - 6;
+    while (lo > 0 && sm[lo - 1] > lim) lo--;
+    while (hi < nf - 1 && sm[hi + 1] > lim) hi++;
+    if ((hi - lo + 1) * frameS < 0.045) continue;
+    cand.push({ f: f, t: frameT(f), h: sm[f], p: p });
+  }
+  if (cand.length < 4) { out.allPeaks = cand.map(function (o) { return o.t; }); out.flags.push("no_syllables"); return out; }
+  // 5) syllable period from the autocorrelation of the clipped loudness curve over the active stretch
+  var f0 = Math.max(0, cand[0].f - 20), f1 = Math.min(nf - 1, cand[cand.length - 1].f + 20), m = f1 - f0 + 1;
+  var e = new Float32Array(m), mean = 0;
+  for (i = 0; i < m; i++) { e[i] = Math.max(floor, Math.min(top, sm[f0 + i])); mean += e[i]; }
+  mean /= m;
+  var e0 = 0;
+  for (i = 0; i < m; i++) { e[i] -= mean; e0 += e[i] * e[i]; }
+  var lagMin = Math.round(0.085 / frameS), lagMax = Math.min(Math.round(1.5 / frameS), Math.floor(m / 2));
+  var ac = [], best = -1, bestV = -1;
+  for (var lag = lagMin - 1; lag <= lagMax + 1; lag++) {
+    var sacc = 0;
+    for (i = 0; i + lag < m; i++) sacc += e[i] * e[i + lag];
+    ac.push(sacc / (e0 * (m - lag) / m + 1e-9));
+  }
+  var locals = [];
+  for (i = 1; i < ac.length - 1; i++) if (ac[i] > ac[i - 1] && ac[i] >= ac[i + 1]) { locals.push(i); if (ac[i] > bestV) { bestV = ac[i]; best = i; } }
+  var period = null;
+  if (best >= 0 && bestV > 0.15) {
+    for (i = 0; i < locals.length; i++) if (ac[locals[i]] >= 0.8 * bestV) { period = (locals[i] + lagMin - 1) * frameS; break; }
+  }
+  out.period = period; out.periodicity = bestV;
+  var minGap = period ? Math.min(0.45, Math.max(0.085, 0.6 * period)) : 0.085;
+  // 6) keep the loudest peaks first; reject any peak closer than minGap to one already kept
+  var order = cand.slice().sort(function (p1, p2) { return p2.h - p1.h; }), kept = [];
+  for (i = 0; i < order.length; i++) {
+    var okk = true;
+    for (k = 0; k < kept.length; k++) if (Math.abs(kept[k].t - order[i].t) < minGap) { okk = false; break; }
+    if (okk) kept.push(order[i]);
+  }
+  kept.sort(function (p1, p2) { return p1.t - p2.t; });
+  // 6b) a gap of about two periods means one weakly articulated syllable was missed:
+  //     accept the best shallow peak near the middle of that gap
+  if (period) {
+    var filled = [];
+    for (i = 0; i < kept.length; i++) {
+      filled.push(kept[i]);
+      if (i + 1 >= kept.length) break;
+      var gap = kept[i + 1].t - kept[i].t;
+      if (gap < 1.6 * period || gap > 2.6 * period) continue;
+      var mid = (kept[i].t + kept[i + 1].t) / 2, bw = null;
+      for (k = 0; k < weak.length; k++) {
+        if (Math.abs(weak[k].t - mid) <= 0.3 * period && (!bw || weak[k].p > bw.p)) bw = weak[k];
+      }
+      if (bw) filled.push(bw);
+    }
+    kept = filled;
+  }
+  // 7) longest run of syllables with no pause longer than 0.7 s (or 2.5 periods)
+  //    (version 2.1: for slow, separate syllables the usual gap between kept peaks also sets the allowed pause)
+  var kg = [];
+  for (i = 1; i < kept.length; i++) kg.push(kept[i].t - kept[i - 1].t);
+  kg.sort(function (p1, p2) { return p1 - p2; });
+  var medGap = kg.length ? kg[Math.floor(kg.length / 2)] : 0;
+  var maxPause = Math.max(0.7, 2.5 * (period || 0), Math.min(3.0, 2.2 * medGap));
+  var bestRun = [0, -1], st = 0;
+  for (i = 1; i <= kept.length; i++) {
+    if (i === kept.length || kept[i].t - kept[i - 1].t > maxPause) {
+      if (i - 1 - st > bestRun[1] - bestRun[0]) bestRun = [st, i - 1];
+      st = i;
+    }
+  }
+  var run = kept.slice(bestRun[0], bestRun[1] + 1);
+  // trim stray sounds at either end that do not follow the rhythm of the run
+  if (run.length >= 6) {
+    var g = [];
+    for (i = 1; i < run.length; i++) g.push(run[i].t - run[i - 1].t);
+    var gs = g.slice().sort(function (p1, p2) { return p1 - p2; }), gm = gs[Math.floor(gs.length / 2)];
+    while (run.length > 4 && run[1].t - run[0].t > 1.7 * gm) run.shift();
+    while (run.length > 4 && run[run.length - 1].t - run[run.length - 2].t > 1.7 * gm) run.pop();
+  }
+  out.allPeaks = kept.map(function (o) { return o.t; });
+  if (run.length < 4) { out.flags.push("no_syllables"); return out; }
+  return summariseODK(run.map(function (o) { return o.t; }), out, WIN_S);
+}
+
+// Turns a list of syllable times into the reported rate. Also used after manual edits.
+function summariseODK(times, out, WIN_S) {
+  out = out || { flags: [] };
+  WIN_S = WIN_S || 5;
+  times = times.slice().sort(function (p, q) { return p - q; });
+  out.runTimes = times;
+  out.flags = out.flags.filter(function (f) { return f !== "short_window" && f !== "no_syllables"; });
+  if (times.length < 4) { out.ok = false; out.rate = null; out.peaks = times; out.count = times.length; out.flags.push("no_syllables"); return out; }
+  var gaps = [];
+  for (var i = 1; i < times.length; i++) gaps.push(times[i] - times[i - 1]);
+  var sg = gaps.slice().sort(function (p, q) { return p - q; });
+  var med = sg[Math.floor(sg.length / 2)];
+  var t0 = times[0] - med / 2;
+  var span = times[times.length - 1] + med / 2 - t0;
+  out.windowStart = t0;
+  if (span >= WIN_S - med / 2) {
+    var inWin = times.filter(function (t) { return t < t0 + WIN_S; });
+    out.peaks = inWin; out.count = inWin.length; out.rate = inWin.length / WIN_S;
+    out.windowEnd = t0 + WIN_S; out.extraPeaks = times.length - inWin.length;
+  } else {
+    out.peaks = times; out.count = times.length; out.rate = times.length / span;
+    out.windowEnd = t0 + span; out.flags.push("short_window");
+  }
+  var mean = gaps.reduce(function (s, g) { return s + g; }, 0) / gaps.length;
+  var v = gaps.reduce(function (s, g) { return s + (g - mean) * (g - mean); }, 0) / gaps.length;
+  out.intervalCV = Math.sqrt(v) / mean;
+  out.ok = true;
+  return out;
+}
+
+if (typeof module !== "undefined") module.exports = { analyseODK: analyseODK, summariseODK: summariseODK, ODK_VERSION: ODK_VERSION };
+
+// Agreement between two sets of paired readings (app and reference counter), for the study mode.
+// Returns bias, 95% limits of agreement, ICC(A,1) (two-way, absolute agreement, single measures)
+// and agreement of the below-cut-off classification.
+function agreementStats(app, ref, cut) {
+  var n = app.length, i, d = [], sa = 0, sr = 0, sd = 0;
+  if (n < 3) return null;
+  for (i = 0; i < n; i++) { d.push(app[i] - ref[i]); sa += app[i]; sr += ref[i]; sd += d[i]; }
+  var ma = sa / n, mr = sr / n, bias = sd / n, gm = (ma + mr) / 2, vd = 0, msr = 0, mse = 0, same = 0, a = 0, b = 0, c = 0, e = 0;
+  for (i = 0; i < n; i++) {
+    vd += (d[i] - bias) * (d[i] - bias);
+    var rm = (app[i] + ref[i]) / 2;
+    msr += 2 * (rm - gm) * (rm - gm);
+    mse += Math.pow(app[i] - rm - ma + gm, 2) + Math.pow(ref[i] - rm - mr + gm, 2);
+    var la = app[i] < cut, lr = ref[i] < cut;
+    if (la === lr) same++;
+    if (la && lr) a++; else if (la && !lr) b++; else if (!la && lr) c++; else e++;
+  }
+  var sdd = Math.sqrt(vd / (n - 1));
+  msr /= (n - 1); mse /= (n - 1);
+  var msc = n * (Math.pow(ma - gm, 2) + Math.pow(mr - gm, 2));
+  var icc = (msr - mse) / (msr + mse + 2 * (msc - mse) / n);
+  var po = same / n, pe = ((a + b) * (a + c) + (c + e) * (b + e)) / (n * n);
+  return { n: n, bias: bias, sd: sdd, loaLow: bias - 1.96 * sdd, loaHigh: bias + 1.96 * sdd, icc: icc,
+           agree: same, kappa: pe < 1 ? (po - pe) / (1 - pe) : 1, bothLow: a, appLowOnly: b, refLowOnly: c, bothOk: e };
+}
+if (typeof module !== "undefined") module.exports.agreementStats = agreementStats;
+
+</script>
+<script>
+"use strict";
+var CUT = /*CUT*/6.0/*END*/;   // syllables of "ta" per second; below this the articulation item scores 1
+var T = {"en": {"brand": "Oral Frailty Check", "introTitle": "A three-minute check of oral function", "introBody": "This check uses the Oral Frailty 5-item Checklist (OF-5) of the Japanese geriatric and dental societies. Your phone measures one item, the speed of your speech, from a short video. Four short questions cover the rest.", "how1": "Record a short video while saying “ta-ta-ta” quickly.", "how2": "Answer four questions about teeth, chewing, swallowing and dry mouth.", "how3": "See the score out of 5 and what it means.", "privacy": "The video stays on this phone. It is analysed inside this page and is never uploaded or saved. Only the numbers in the session table are kept on this phone, until you clear them.", "start": "Start", "notDiagnosis": "This is a screening check, not a diagnosis. A dentist or doctor should confirm any concern.", "odkTitle": "Step 1. Speech speed test", "odk1": "Find a quiet room. Hold the phone about 10 to 15 cm from the mouth.", "odk2": "Press record, wait one second, then say “ta-ta-ta…” as fast and clearly as possible for at least 6 seconds.", "odk3": "Stop the recording and choose “Use video”.", "say": "ta · ta · ta · ta · ta", "recVideo": "Record video", "pickFile": "Choose an existing recording", "skipOdk": "Answer a question in place of the recording", "busy": "Measuring the recording…", "needPlay": "This phone cannot read the sound track directly. Press the button and let the recording play to the end with the sound on.", "playCap": "Play and measure", "perSec": "“ta” per second", "chartHelp": "Blue line: loudness. Orange marks: counted syllables. Shaded area: the 5 seconds used. If the count is wrong after replaying the recording, tap the chart on a mark to remove it or between marks to add one, or use the two buttons.", "retake": "Record again", "next": "Next", "back": "Back", "yes": "Yes", "no": "No", "manualTitle": "Question in place of the recording", "manualBody": "Have you had difficulty with clear pronunciation recently?", "qTitle": "Step 2. Four questions", "qTeeth": "How many of your natural teeth are left?", "qTeethHelp": "Crowned teeth count as natural teeth. Implants and denture teeth do not.", "qChew": "Do you have any difficulties eating tough foods compared with 6 months ago?", "qSwallow": "Have you choked on your tea or soup recently?", "qDry": "Do you often experience having a dry mouth?", "seeResult": "See the result", "rTitle": "Result", "rPos": "Oral frailty likely", "rNeg": "No oral frailty on this check", "rPosText": "Two or more of the five items apply. This pattern is called oral frailty. It can often be improved with dental care, mouth exercises and a varied diet. Please show this result to a dentist.", "rNegText": "Fewer than two items apply. Keep up regular dental visits and repeat this check about once a year.", "iTeeth": "Natural teeth: {n} (19 or fewer scores a point)", "iChew": "Harder to eat tough foods", "iSwallow": "Choking on tea or soup", "iDry": "Dry mouth", "iArtM": "Speech speed: {r} per second (below {cut} scores a point)", "iArtS": "Difficulty with clear pronunciation (answered by question)", "edited": "(count corrected by hand)", "pt1": "1 point", "pt0": "0 points", "context": "For comparison, about 4 in 10 community-dwelling Japanese adults aged 65 and over score 2 or more on this checklist (pooled estimate 38.5% from five cohorts, 25,100 people).", "idLabel": "Participant code (optional, for study use; do not enter a name)", "copy": "Copy result", "again": "Save and start next person", "copied": "Copied.", "copyFail": "Copying is blocked here. Select the text below:", "sessionTitle": "People checked in this session", "copyCsv": "Copy the session table (CSV)", "aboutTitle": "Method and sources", "about1": "Checklist: Oral Frailty 5-item Checklist (OF-5). Tanaka T et al., Geriatr Gerontol Int 2024;24:1111-1119 (consensus statement of the Japan Geriatrics Society, the Japanese Society of Gerodontology and the Japanese Association on Sarcopenia and Frailty). Oral frailty is two or more of five items. The speech item uses the measured alternative printed in the statement: “ta” repeated for 5 seconds, below 6.0 per second.", "about2": "Predictive validity (Kashiwa cohort, 2,031 adults, 9 years; Tanaka T et al., Geriatr Gerontol Int 2023;23:651-659): a score of 2 or more was followed by more new physical frailty (hazard ratio 1.69), disability (1.40) and death (1.44) after adjustment.", "about3": "Speech measurement (counter version 2.1): the page finds the rhythm of the syllables and counts one loudness peak per syllable. Bench test on 819 trials of machine-generated speech from three voices (3.2 to 9.4 syllables per second, with room noise, echo and phone audio compression): mean difference from the reference +0.01 per second, 95% limits of agreement -0.21 to +0.23 per second, every trial on the correct side of the 6.0 cut-off. Real voices: on 100 open recordings of Italian older adults and people with Parkinson's disease repeating syllables slowly (Dimauro G and Girardi F, Italian Parkinson's Voice and Speech, 2019), 99 were measured and 98 of those agreed within one syllable with an independent count. Those speakers were slow (about 1 to 3 per second), so speeds near the cut-off in real older voices remain untested, and the app has not yet been compared with a reference counter (Kenkou-kun Handy). Readings within 0.3 of the cut-off are flagged, the marks can be corrected by hand, and the agreement study mode records paired readings for that comparison.", "about4": "The video is recorded so that an examiner can replay and check the test. The pictures themselves are not analysed automatically: no validated method exists for estimating oral frailty from a face or mouth video, and the open photo datasets found (children, orthodontic patients, traditional-medicine tongue images) do not cover older adults.", "about5": "Additional examiner checks. They are not part of the OF-5 score and each uses its own published rule. Tooth count on a photo: a person taps each tooth and the page keeps the tally; the page does not recognise teeth, because no open photo dataset of older adults with tooth labels exists to validate automatic counting. Tongue Coating Index: nine tongue areas scored 0, 1 or 2 by the examiner (Shimizu T et al., J Oral Rehabil 2007;34:442-447); 50% or more counts as poor oral hygiene in the oral hypofunction criteria of the Japanese Society of Gerodontology (Minakuchi S et al., Gerodontology 2018;35:317-324). Repetitive saliva swallowing test: the examiner feels the larynx and counts swallows in 30 seconds; two or fewer suggests a swallowing problem (Oguchi K et al., 2000). Photos stay on this phone and are not saved.", "tcTitle": "Count the teeth on a photo (optional)", "tcHelp": "Take a photo of the open mouth, one for the upper and one for the lower teeth, then tap each natural tooth. Tap a mark again to remove it. The page does not recognise teeth by itself; it keeps the tally.", "tcPhoto": "Take or choose a photo", "tcMore": "Keep and add another photo", "tcUse": "Use this number", "tcReset": "Clear the photo count", "tcLine": "Teeth marked: {n}", "photoFail": "This photo could not be opened.", "extTitle": "Additional examiner checks (optional)", "extIntro": "For dentists, hygienists and researchers. These two checks do not change the OF-5 score above. Their results are added to the copied result and the session table.", "tciTitle": "Tongue coating", "tciHelp": "Photograph the tongue put forward, then score each of the nine areas: 0 = no coating, 1 = thin coating with the surface texture visible, 2 = thick coating that hides the surface. Tap an area to change its score.", "tciPhoto": "Take or choose a tongue photo", "tciBack": "Back of the tongue", "tciTip": "Tip of the tongue", "tciClear": "Clear the scores", "tciPart": "{n} of 9 areas scored.", "tciLine": "Tongue Coating Index: {v}%.", "tciHigh": "50% or more: poor oral hygiene by the oral hypofunction criteria.", "tciLow": "Below 50%.", "rsstTitle": "Saliva swallowing test (30 seconds)", "rsstHelp": "The examiner rests a finger on the larynx (Adam's apple). Press Start, ask the person to swallow saliva as many times as possible, and press the right-hand button each time the larynx rises fully.", "rsstStart": "Start 30 s", "rsstTap": "Swallow +1", "rsstLine": "Saliva swallows in 30 seconds: {n}.", "rsstLow": "Two or fewer: possible swallowing problem.", "rsstOk": "Three or more.", "failRead": "The recording could not be opened.", "failDecode": "The sound in this recording could not be measured.", "failNext": "Record again, or go back and answer the question in place of the recording.", "flagQuiet": "The voice was too quiet or the room too noisy to count syllables.", "flagShort": "The recording is too short.", "flagNone": "No steady run of syllables was found.", "odkLow": "Below 6.0", "odkOk": "6.0 or above", "countLine": "{n} syllables in {s} seconds. The cut-off is {cut} per second.", "flagShortWin": "Fewer than 5 seconds of speech were found, so the rate comes from a shorter stretch. A new recording of at least 6 seconds is better.", "flagIrregular": "The rhythm was irregular. Check the orange marks against the recording.", "flagBorder": "This reading is close to the cut-off. Record once more to confirm.", "minus1": "− Remove one", "plus1": "+ Add one", "liveStart": "Start camera test", "liveReady": "Get ready. Hold the phone 10 to 15 cm from the mouth.", "liveGo": "Say “ta-ta-ta…” as fast and clearly as you can until the bar is full.", "liveDenied": "The camera and microphone could not be opened here. Use “Record video” below instead.", "cancel": "Cancel", "studyTitle": "Agreement study (optional, for researchers)", "refLabel": "Reading of the reference counter for the same attempt (“ta” per second)", "refShort": "Reference counter", "studyFew": "Agreement study: {n} paired readings so far. Statistics appear from 3 pairs.", "studyStats": "Agreement study, {n} paired readings (automatic counts only)\nMean difference, app minus reference: {bias} per second\n95% limits of agreement: {lo} to {hi}\nIntraclass correlation (absolute agreement): {icc}\nSame side of the 6.0 cut-off: {agree} of {n} (kappa {kappa})", "clearLog": "Clear the session table", "clearLog2": "Tap again to delete all rows", "sTeeth": "Teeth", "sChew": "Chewing", "sSwallow": "Swallowing", "sDry": "Dry mouth", "sArt": "Articulation", "sSyll": "syllables in 5 s", "sSelf": "self-report"}, "ja": {"brand": "オーラルフレイル チェック", "introTitle": "約3分でできるお口の機能チェック", "introBody": "日本老年医学会・日本老年歯科医学会・日本サルコペニア・フレイル学会の「オーラルフレイル5項目チェック（OF-5）」を用います。滑舌（発音の速さ）は短い動画からスマートフォンが測定し、残りは4つの質問でお答えいただきます。", "how1": "「タタタ…」とできるだけ速く言いながら短い動画を撮ります。", "how2": "歯の本数・かむ・飲み込む・口の渇きについて4つの質問に答えます。", "how3": "5点満点の結果と、その意味を確認します。", "privacy": "動画はこのスマートフォンの中だけで解析されます。送信も保存もされません。結果の数値の一覧だけが、消去するまでこのスマートフォンに残ります。", "start": "はじめる", "notDiagnosis": "これはスクリーニング（ふるい分け）であり、診断ではありません。気になる点は歯科医師または医師にご相談ください。", "odkTitle": "ステップ1　滑舌（発音の速さ）の測定", "odk1": "静かな部屋で、スマートフォンを口から10～15cmほど離して持ちます。", "odk2": "録画を始めて1秒待ち、「タタタ…」をできるだけ速く、はっきりと6秒以上くり返します。", "odk3": "録画を止めて「ビデオを使用」を選びます。", "say": "タ・タ・タ・タ・タ", "recVideo": "動画を撮る", "pickFile": "保存済みの録画・録音を選ぶ", "skipOdk": "録画のかわりに質問に答える", "busy": "測定しています…", "needPlay": "この機種では音声を直接読み取れません。下のボタンを押し、音を出したまま最後まで再生してください。", "playCap": "再生して測定する", "perSec": "回／秒（タ）", "chartHelp": "青い線：声の大きさ。オレンジの印：数えた音。色のついた範囲：測定に使った5秒間。録画を再生して数え違いがあれば、印をタップして削除、印の間をタップして追加できます。下の2つのボタンでも修正できます。", "retake": "撮り直す", "next": "次へ", "back": "戻る", "yes": "はい", "no": "いいえ", "manualTitle": "録画のかわりの質問", "manualBody": "普段の会話で，言葉をはっきりと発音できないことがありますか", "qTitle": "ステップ2　4つの質問", "qTeeth": "自身の歯は，何本ありますか", "qTeethHelp": "さし歯や金属をかぶせた歯は，自分の歯として数えます。インプラントは，自分の歯として数えません。", "qChew": "半年前と比べて固いものが食べにくくなりましたか", "qSwallow": "お茶や汁物等でむせることがありますか", "qDry": "口の渇きが気になりますか", "seeResult": "結果を見る", "rTitle": "結果", "rPos": "オーラルフレイルの可能性があります", "rNeg": "オーラルフレイルには該当しません", "rPosText": "5項目のうち2つ以上に該当しました。この状態を「オーラルフレイル」といいます。歯科での治療やお口の体操、いろいろな食品をとることで改善が期待できます。この結果を歯科医師にお見せください。", "rNegText": "該当は1項目以下でした。定期的な歯科受診を続け、年に1回ほどこのチェックをくり返しましょう。", "iTeeth": "自身の歯：{n}本（19本以下で1点）", "iChew": "固いものが食べにくくなった", "iSwallow": "お茶や汁物等でむせる", "iDry": "口の渇きが気になる", "iArtM": "滑舌：{r}回／秒（{cut}回／秒未満で1点）", "iArtS": "言葉をはっきり発音できないことがある（質問による回答）", "edited": "（手動で修正）", "pt1": "1点", "pt0": "0点", "context": "参考：地域で暮らす65歳以上の日本人では、およそ10人に4人がこのチェックで2点以上になります（5つの調査・25,100人の統合推定値 38.5%）。", "idLabel": "参加者コード（任意・研究用。氏名は入力しないでください）", "copy": "結果をコピー", "again": "保存して次の方へ", "copied": "コピーしました。", "copyFail": "この画面ではコピーできません。下の文字を選択してください：", "sessionTitle": "今回チェックした方の一覧", "copyCsv": "一覧をコピー（CSV）", "aboutTitle": "方法と出典", "about1": "チェック項目：Oral frailty 5-item Checklist（OF-5）。「オーラルフレイルに関する3学会合同ステートメント」（老年歯科医学 2024；Tanaka T ほか, Geriatr Gerontol Int 2024;24:1111-1119）。5項目のうち2つ以上に該当する場合をオーラルフレイルとします。滑舌はステートメントに示された実測の方法（タ音を5秒間くり返し、6.0回／秒未満で該当）を用いています。", "about2": "予測妥当性（柏スタディ、2,031人、9年間；Tanaka T ほか, Geriatr Gerontol Int 2023;23:651-659）：2点以上の人は、調整後も新たな身体的フレイル（ハザード比1.69）、要介護認定（1.40）、死亡（1.44）が多くみられました。", "about3": "発音回数の測定（計数プログラム 2.1版）：発音のリズムを求め、1音につき声の大きさの山を1つ数えます。3種類の合成音声による819試行のベンチテスト（3.2～9.4回／秒、室内雑音・残響・スマートフォンの音声圧縮を付加）では、基準との差の平均は＋0.01回／秒、95%一致限界は－0.21～＋0.23回／秒で、すべての試行で6.0回／秒の判定が一致しました。実際の声：イタリアの高齢者とパーキンソン病患者が音節をゆっくりくり返した公開録音100件（Dimauro G・Girardi F, Italian Parkinson's Voice and Speech, 2019）では、99件を測定でき、そのうち98件が別の方法による計数と1音以内で一致しました。ただしこの録音は1～3回／秒と遅いため、高齢者の実際の声での基準値付近の速さは未確認であり、基準機器（健口くんハンディ）との比較もまだ行っていません。基準値から0.3以内の結果には注意を表示し、印は手動で修正できます。「一致度の検証」機能で、基準機器との対になった測定値を記録できます。", "about4": "映像は、検査者が再生して確認できるように記録しています。顔や口の映像そのものは解析していません。顔や口の動画からオーラルフレイルを推定する方法で妥当性が確認されたものがなく、公開されている口腔写真データ（小児、矯正患者、伝統医学の舌画像など）も高齢者を対象としていないためです。", "about5": "検査者向けの追加チェック。OF-5の点数には含まれず、それぞれ公表された基準を用います。写真での歯の本数：人が歯を1本ずつタップし、アプリは数を記録するだけです。高齢者の口腔写真に歯のラベルを付けた公開データがなく自動計数の妥当性を確認できないため、歯の自動認識は行っていません。舌苔指数（Tongue Coating Index）：舌の9区画を検査者が0・1・2で評価します（Shimizu T ほか, J Oral Rehabil 2007;34:442-447）。50%以上は、日本老年歯科医学会の口腔機能低下症の基準で口腔衛生状態不良とされます（Minakuchi S ほか, Gerodontology 2018;35:317-324）。反復唾液嚥下テスト（RSST）：検査者が喉頭に指を当て、30秒間の嚥下回数を数えます。2回以下は嚥下機能低下の疑いとされます（小口ほか, 2000）。写真はこのスマートフォンの中だけで扱い、保存しません。", "tcTitle": "写真で歯の本数を数える（任意）", "tcHelp": "口を開けた写真を上の歯・下の歯で1枚ずつ撮り、自分の歯を1本ずつタップします。印をもう一度タップすると消えます。アプリが歯を自動で認識するのではなく、数を記録します。", "tcPhoto": "写真を撮る・選ぶ", "tcMore": "この数を残して次の写真へ", "tcUse": "この本数を使う", "tcReset": "写真での計数を消去", "tcLine": "印を付けた歯：{n}本", "photoFail": "この写真を開けませんでした。", "extTitle": "検査者向けの追加チェック（任意）", "extIntro": "歯科医師・歯科衛生士・研究者向けです。この2つのチェックは上のOF-5の点数を変えません。結果は「結果をコピー」と一覧に追加されます。", "tciTitle": "舌苔（ぜったい）の付着", "tciHelp": "舌を前に出した写真を撮り、9つの区画をそれぞれ評価します。0＝舌苔なし、1＝薄い舌苔（舌の表面が見える）、2＝厚い舌苔（舌の表面が見えない）。区画をタップすると点数が変わります。", "tciPhoto": "舌の写真を撮る・選ぶ", "tciBack": "舌の奥", "tciTip": "舌の先", "tciClear": "点数を消去", "tciPart": "9区画中{n}区画を評価済み。", "tciLine": "舌苔指数（TCI）：{v}%。", "tciHigh": "50%以上：口腔機能低下症の基準で口腔衛生状態不良。", "tciLow": "50%未満。", "rsstTitle": "反復唾液嚥下テスト（30秒）", "rsstHelp": "検査者が喉頭（のどぼとけ）に指を当てます。「開始」を押し、できるだけ何回も唾液を飲み込んでもらい、喉頭がしっかり上がるたびに右のボタンを押します。", "rsstStart": "30秒 開始", "rsstTap": "嚥下 ＋1", "rsstLine": "30秒間の唾液嚥下：{n}回。", "rsstLow": "2回以下：嚥下機能低下の疑い。", "rsstOk": "3回以上。", "failRead": "録画を開けませんでした。", "failDecode": "この録画の音声を測定できませんでした。", "failNext": "撮り直すか、戻って「録画のかわりに質問に答える」を選んでください。", "flagQuiet": "声が小さいか、まわりの音が大きいため、数えられませんでした。", "flagShort": "録画が短すぎます。", "flagNone": "連続した発音が見つかりませんでした。", "odkLow": "6.0回未満", "odkOk": "6.0回以上", "countLine": "{s}秒間に{n}回。基準は{cut}回／秒です。", "flagShortWin": "発音が5秒に足りなかったため、短い区間から計算しています。6秒以上で撮り直すとより正確です。", "flagIrregular": "リズムが不規則でした。録画を再生してオレンジの印を確認してください。", "flagBorder": "基準値に近い結果です。もう一度撮って確認してください。", "minus1": "－ 1回減らす", "plus1": "＋ 1回増やす", "liveStart": "カメラで測定を始める", "liveReady": "準備してください。スマートフォンを口から10～15cmほど離して持ちます。", "liveGo": "バーがいっぱいになるまで、「タタタ…」をできるだけ速く、はっきりと言い続けてください。", "liveDenied": "この画面ではカメラとマイクを使用できませんでした。下の「動画を撮る」をお使いください。", "cancel": "中止", "studyTitle": "一致度の検証（任意・研究者向け）", "refLabel": "同じ試行での基準機器の測定値（タの回数／秒）", "refShort": "基準機器", "studyFew": "一致度の検証：現在 {n} 組。3組以上で統計を表示します。", "studyStats": "一致度の検証：{n} 組（自動計数のみ）\n差の平均（アプリ－基準機器）：{bias} 回／秒\n95%一致限界：{lo} ～ {hi}\n級内相関係数（絶対一致）：{icc}\n6.0回／秒の判定が一致：{n} 組中 {agree} 組（κ {kappa}）", "clearLog": "一覧を消去", "clearLog2": "もう一度タップするとすべて消去します", "sTeeth": "歯の本数", "sChew": "咀嚼", "sSwallow": "嚥下", "sDry": "口腔乾燥", "sArt": "滑舌", "sSyll": "回（5秒間）", "sSelf": "質問による回答"}};
+var lang = (navigator.language || "en").toLowerCase().indexOf("ja") === 0 ? "ja" : "en";
+var st = { odk: null, artSelf: null, ans: {}, teeth: null, log: [] };
+var LOG_KEY = "of5-session-v1";
+try { var saved = JSON.parse(localStorage.getItem(LOG_KEY) || "[]"); if (Array.isArray(saved)) st.log = saved; } catch (e) {}
+function persist() { try { localStorage.setItem(LOG_KEY, JSON.stringify(st.log)); } catch (e) {} }
+var $ = function (id) { return document.getElementById(id); };
+var t = function (k) { return (T[lang] && T[lang][k]) || T.en[k] || k; };
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  $("lang-en").setAttribute("aria-pressed", lang === "en");
+  $("lang-ja").setAttribute("aria-pressed", lang === "ja");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-t]"), function (el) { el.textContent = t(el.getAttribute("data-t")); });
+  if (st.odk) showODK();
+  if (!$("s3").hidden) showResult();
+}
+$("lang-en").onclick = function () { lang = "en"; applyLang(); };
+$("lang-ja").onclick = function () { lang = "ja"; applyLang(); };
+
+function go(n) {
+  for (var i = 0; i < 4; i++) $("s" + i).hidden = i !== n;
+  Array.prototype.forEach.call(document.querySelectorAll(".steps span"), function (el, i) { el.className = i <= n ? "on" : ""; });
+  window.scrollTo(0, 0);
+}
+$("start").onclick = function () { go(1); };
+
+/* ---------- speech test ---------- */
+var vid = $("vid"), fileURL = null;
+function resetODK() {
+  st.odk = null; st.artSelf = null;
+  $("rec-ui").hidden = false; $("ana").hidden = true; $("manual").hidden = true; $("busy").hidden = true;
+  $("res").hidden = true; $("fail").hidden = true; $("needplay").hidden = true; $("odk-next").disabled = true;
+  $("file-cam").value = ""; $("file-any").value = ""; $("ref").value = ""; $("study").open = false;
+  stopLive(); $("live-ui").hidden = true;
+  if (fileURL) { URL.revokeObjectURL(fileURL); fileURL = null; }
+  vid.removeAttribute("src"); vid.load();
+}
+function mixDown(buf) {
+  var n = buf.length, out = new Float32Array(n), c, ch, i;
+  for (c = 0; c < buf.numberOfChannels; c++) { ch = buf.getChannelData(c); for (i = 0; i < n; i++) out[i] += ch[i] / buf.numberOfChannels; }
+  return out;
+}
+function decode(arrayBuffer) {
+  return new Promise(function (resolve, reject) {
+    var OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    var ctx;
+    try { ctx = OC ? new OC(1, 2, 44100) : new AC(); } catch (e) { return reject(e); }
+    var done = false;
+    var ok = function (b) { if (!done) { done = true; resolve(b); } };
+    var bad = function (e) { if (!done) { done = true; reject(e || new Error("decode")); } };
+    try { var p = ctx.decodeAudioData(arrayBuffer, ok, bad); if (p && p.then) p.then(ok, bad); } catch (e) { bad(e); }
+    setTimeout(function () { bad(new Error("timeout")); }, 20000);
+  });
+}
+function onFile(file) {
+  if (!file) return;
+  $("rec-ui").hidden = true; $("busy").hidden = false;
+  fileURL = URL.createObjectURL(file);
+  vid.src = fileURL;
+  vid.hidden = !(file.type.indexOf("video") === 0 || /\.(mp4|mov|m4v|webm|3gp)$/i.test(file.name));
+  var fr = new FileReader();
+  fr.onerror = function () { showFail("failRead"); };
+  fr.onload = function () {
+    decode(fr.result).then(function (buf) {
+      finishAnalysis(mixDown(buf), buf.sampleRate);
+    }, function () {
+      // the browser could not unpack the sound track directly: measure it while the recording plays
+      $("busy").hidden = true; $("ana").hidden = false; $("needplay").hidden = false;
+    });
+  };
+  fr.readAsArrayBuffer(file);
+}
+$("file-cam").onchange = function (e) { onFile(e.target.files[0]); };
+$("file-any").onchange = function (e) { onFile(e.target.files[0]); };
+
+$("playcap").onclick = function () {
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return showFail("failDecode");
+  var ctx = new AC(), chunks = [], total = 0;
+  try {
+    var src = ctx.createMediaElementSource(vid);
+    var proc = ctx.createScriptProcessor(4096, 1, 1);
+    proc.onaudioprocess = function (ev) { var d = new Float32Array(ev.inputBuffer.getChannelData(0)); chunks.push(d); total += d.length; };
+    src.connect(proc); proc.connect(ctx.destination); src.connect(ctx.destination);
+  } catch (e) { return showFail("failDecode"); }
+  $("needplay").hidden = true; $("busy").hidden = false;
+  vid.currentTime = 0;
+  var finish = function () {
+    vid.onended = null;
+    var x = new Float32Array(total), o = 0;
+    chunks.forEach(function (c) { x.set(c, o); o += c.length; });
+    try { proc.disconnect(); } catch (e) {}
+    if (total < ctx.sampleRate) return showFail("failDecode");
+    finishAnalysis(x, ctx.sampleRate);
+  };
+  vid.onended = finish;
+  var p = vid.play(); if (p && p.catch) p.catch(function () { showFail("failDecode"); });
+};
+/* live recording: used where the browser allows direct camera and microphone access */
+var live = null;
+var liveOK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext && (window.AudioContext || window.webkitAudioContext));
+function setLiveAvailable(ok) {
+  $("live").hidden = !ok;
+  $("cam-label").className = ok ? "btn" : "btn primary";
+}
+setLiveAvailable(liveOK);
+function stopLive() {
+  if (!live) return;
+  var L = live; live = null;
+  L.timers.forEach(function (id) { clearTimeout(id); clearInterval(id); });
+  try { if (L.rec && L.rec.state !== "inactive") L.rec.stop(); } catch (e) {}
+  try { L.proc.disconnect(); L.src.disconnect(); } catch (e) {}
+  try { L.stream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e) {}
+  try { L.ctx.close(); } catch (e) {}
+  $("pv").srcObject = null;
+}
+var LIVE_SECONDS = 7, LIVE_COUNTDOWN = 3;
+$("live").onclick = function () {
+  var AC = window.AudioContext || window.webkitAudioContext, ctx;
+  try { ctx = new AC(); if (ctx.resume) ctx.resume(); } catch (e) { return liveDenied(); }
+  var audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 };
+  var md = navigator.mediaDevices;
+  md.getUserMedia({ audio: audio, video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } } })
+    .catch(function () { return md.getUserMedia({ audio: audio }); })
+    .then(function (stream) { runLive(stream, ctx); }, function () { try { ctx.close(); } catch (e) {} liveDenied(); });
+};
+function liveDenied() { setLiveAvailable(false); $("live-denied").hidden = false; }
+function runLive(stream, ctx) {
+  var L = live = { stream: stream, ctx: ctx, chunks: [], total: 0, timers: [], blobs: [], goSample: 0 };
+  $("rec-ui").hidden = true; $("live-ui").hidden = false; $("live-bar").style.width = "0";
+  var hasVideo = stream.getVideoTracks().length > 0;
+  $("pv").hidden = !hasVideo; $("pv").srcObject = stream;
+  L.src = ctx.createMediaStreamSource(stream);
+  L.proc = ctx.createScriptProcessor(4096, 1, 1);
+  L.proc.onaudioprocess = function (ev) { if (live !== L) return; var d = new Float32Array(ev.inputBuffer.getChannelData(0)); L.chunks.push(d); L.total += d.length; };
+  L.src.connect(L.proc); L.proc.connect(ctx.destination);
+  try {
+    L.rec = new MediaRecorder(stream);
+    L.rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) L.blobs.push(ev.data); };
+    L.rec.onstop = function () {
+      if (!L.blobs.length) return;
+      fileURL = URL.createObjectURL(new Blob(L.blobs, { type: L.rec.mimeType || "video/webm" }));
+      vid.src = fileURL; vid.hidden = !hasVideo;
+    };
+    L.rec.start();
+  } catch (e) { L.rec = null; vid.hidden = true; }
+  var n = LIVE_COUNTDOWN;
+  $("live-count").textContent = n; $("live-msg").textContent = t("liveReady");
+  L.timers.push(setInterval(function () {
+    if (live !== L) return;
+    n--;
+    if (n > 0) { $("live-count").textContent = n; return; }
+    if (n === 0) {
+      L.goSample = L.total; L.goTime = Date.now();
+      $("live-count").textContent = t("say"); $("live-count").style.fontSize = "30px"; $("live-msg").textContent = t("liveGo");
+    }
+    var el = (Date.now() - L.goTime) / 1000;
+    $("live-bar").style.width = Math.min(100, el / LIVE_SECONDS * 100) + "%";
+  }, 1000));
+  L.timers.push(setInterval(function () {
+    if (live !== L || !L.goTime) return;
+    var el = (Date.now() - L.goTime) / 1000;
+    $("live-bar").style.width = Math.min(100, el / LIVE_SECONDS * 100) + "%";
+    if (el >= LIVE_SECONDS) finishLive(L);
+  }, 100));
+}
+function finishLive(L) {
+  var srate = L.ctx.sampleRate, start = Math.max(0, L.goSample - Math.round(0.3 * srate));
+  var all = new Float32Array(L.total), o = 0;
+  L.chunks.forEach(function (c) { all.set(c, o); o += c.length; });
+  var x = all.subarray(start);
+  $("live-count").style.fontSize = "";
+  stopLive();
+  $("live-ui").hidden = true; $("busy").hidden = false;
+  if (!L.rec) { vid.hidden = true; }
+  setTimeout(function () { finishAnalysis(x, srate); }, 50);
+}
+$("live-cancel").onclick = function () { $("live-count").style.fontSize = ""; resetODK(); };
+
+function showFail(key) {
+  $("busy").hidden = true; $("ana").hidden = false; $("res").hidden = true; $("needplay").hidden = true;
+  $("fail").hidden = false; $("fail").textContent = t(key) + " " + t("failNext");
+  $("odk-next").disabled = true;
+}
+function finishAnalysis(x, sr) {
+  var r;
+  try { r = analyseODK(x, sr); } catch (e) { return showFail("failDecode"); }
+  st.odk = r; st.times = (r.runTimes || []).slice();
+  $("busy").hidden = true; $("ana").hidden = false;
+  showODK();
+}
+function showODK() {
+  var r = st.odk; if (!r) return;
+  $("fail").hidden = true; $("res").hidden = false;
+  var flag = $("flag"); flag.hidden = true;
+  if (!r.ok) {
+    $("rate").textContent = "–"; $("odk-pill").className = "pill"; $("odk-pill").textContent = "";
+    $("countline").textContent = "";
+    flag.hidden = false;
+    flag.textContent = t(r.flags.indexOf("low_signal") >= 0 ? "flagQuiet" : r.flags.indexOf("too_short") >= 0 ? "flagShort" : "flagNone") + " " + t("failNext");
+    $("odk-next").disabled = true;
+  } else {
+    $("rate").textContent = r.rate.toFixed(1);
+    var low = r.rate < CUT;
+    $("odk-pill").className = "pill " + (low ? "warn" : "good");
+    $("odk-pill").textContent = t(low ? "odkLow" : "odkOk");
+    $("countline").textContent = t("countLine").replace("{n}", r.count).replace("{s}", (r.windowEnd - r.windowStart).toFixed(1)).replace("{cut}", CUT.toFixed(1));
+    var msgs = [];
+    if (r.flags.indexOf("short_window") >= 0) msgs.push(t("flagShortWin"));
+    if (r.intervalCV > 0.35) msgs.push(t("flagIrregular"));
+    if (Math.abs(r.rate - CUT) < 0.3) msgs.push(t("flagBorder"));
+    if (msgs.length) { flag.hidden = false; flag.textContent = msgs.join(" "); }
+    $("odk-next").disabled = false;
+  }
+  draw();
+}
+function draw() {
+  var r = st.odk, cv = $("cv"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
+  var css = getComputedStyle(document.documentElement), col = function (n) { return css.getPropertyValue(n).trim(); };
+  g.clearRect(0, 0, W, H);
+  if (!r || !r.env || !r.env.length) return;
+  var dur = r.duration, X = function (s) { return s / dur * W; };
+  var lo = (r.floorDb !== undefined ? r.floorDb : -60) - 3, hi = (r.topDb !== undefined ? r.topDb : 0) + 4;
+  var Y = function (d) { return H - 26 - Math.max(0, Math.min(1, (d - lo) / (hi - lo))) * (H - 44); };
+  if (r.ok) { g.fillStyle = col("--band"); g.fillRect(X(r.windowStart), 0, X(r.windowEnd) - X(r.windowStart), H - 26); }
+  g.strokeStyle = col("--wave"); g.lineWidth = 3; g.lineJoin = "round"; g.beginPath();
+  var step = Math.max(1, Math.floor(r.env.length / W));
+  for (var i = 0; i < r.env.length; i += step) {
+    var m = -1e9; for (var k = i; k < i + step && k < r.env.length; k++) if (r.env[k] > m) m = r.env[k];
+    var x = X(i * r.hopSeconds + r.envOffset); if (i === 0) g.moveTo(x, Y(m)); else g.lineTo(x, Y(m));
+  }
+  g.stroke();
+  g.fillStyle = col("--mark");
+  (st.times || []).forEach(function (s) {
+    var inWin = r.ok && s >= r.windowStart && s < r.windowEnd;
+    g.globalAlpha = inWin ? 1 : 0.35;
+    g.fillRect(X(s) - 2, 6, 4, H - 34); g.beginPath(); g.arc(X(s), 8, 7, 0, 6.3); g.fill();
+  });
+  g.globalAlpha = 1;
+  g.fillStyle = col("--ink2"); g.font = "22px sans-serif"; g.textAlign = "center";
+  for (var s = 0; s <= dur; s += dur > 12 ? 2 : 1) g.fillText(s + " s", Math.min(W - 20, Math.max(18, X(s))), H - 4);
+}
+$("cv").onclick = function (ev) {
+  var r = st.odk; if (!r || !r.env || !r.env.length) return;
+  var rect = this.getBoundingClientRect(), s = (ev.clientX - rect.left) / rect.width * r.duration;
+  var best = -1, bd = 1e9;
+  st.times.forEach(function (v, i) { var d = Math.abs(v - s); if (d < bd) { bd = d; best = i; } });
+  // a tap removes a mark only when it lands on it: within 40% of the usual gap between marks
+  var sorted = st.times.slice().sort(function (p, q) { return p - q; }), gaps = [];
+  for (var i = 1; i < sorted.length; i++) gaps.push(sorted[i] - sorted[i - 1]);
+  gaps.sort(function (p, q) { return p - q; });
+  var med = gaps.length ? gaps[Math.floor(gaps.length / 2)] : 0.2;
+  if (best >= 0 && bd < Math.max(0.03, 0.4 * med)) st.times.splice(best, 1); else st.times.push(s);
+  afterEdit();
+};
+function afterEdit() { st.odk.edited = true; summariseODK(st.times, st.odk, 5); showODK(); }
+// large buttons for the same correction: remove the most crowded mark, or add one in the widest gap
+$("minus1").onclick = function () {
+  var r = st.odk; if (!r || !r.ok || st.times.length < 5) return;
+  var tm = st.times.slice().sort(function (p, q) { return p - q; }), bi = -1, bv = 1e9;
+  for (var i = 0; i < tm.length; i++) {
+    if (tm[i] < r.windowStart || tm[i] >= r.windowEnd) continue;
+    var near = Math.min(i > 0 ? tm[i] - tm[i - 1] : 1e9, i < tm.length - 1 ? tm[i + 1] - tm[i] : 1e9);
+    if (near < bv) { bv = near; bi = i; }
+  }
+  if (bi < 0) return;
+  tm.splice(bi, 1); st.times = tm; afterEdit();
+};
+$("plus1").onclick = function () {
+  var r = st.odk; if (!r || !r.ok) return;
+  var tm = st.times.slice().sort(function (p, q) { return p - q; }), bi = -1, bv = 0;
+  for (var i = 1; i < tm.length; i++) {
+    if (tm[i - 1] < r.windowStart || tm[i] >= r.windowEnd) continue;
+    if (tm[i] - tm[i - 1] > bv) { bv = tm[i] - tm[i - 1]; bi = i; }
+  }
+  if (bi < 0) return;
+  tm.splice(bi, 0, (tm[bi - 1] + tm[bi]) / 2); st.times = tm; afterEdit();
+};
+$("retake").onclick = resetODK;
+$("odk-next").onclick = function () { var rv = $("ref").value; st.ref = rv === "" ? null : +rv; go(2); };
+$("skip-odk").onclick = function () { $("rec-ui").hidden = true; $("manual").hidden = false; };
+$("manual-back").onclick = resetODK;
+Array.prototype.forEach.call(document.querySelectorAll("[data-art]"), function (b) {
+  b.onclick = function () {
+    st.artSelf = +b.getAttribute("data-art");
+    Array.prototype.forEach.call(document.querySelectorAll("[data-art]"), function (o) { o.setAttribute("aria-pressed", o === b); });
+    $("manual-next").disabled = false;
+  };
+});
+$("manual-next").onclick = function () { st.ref = null; go(2); };
+
+/* ---------- questions ---------- */
+function qReady() {
+  var tv = $("teeth").value, ok = tv !== "" && +tv >= 0 && +tv <= 32 && Math.floor(+tv) === +tv;
+  $("q-next").disabled = !(ok && "chew" in st.ans && "swallow" in st.ans && "dry" in st.ans);
+}
+$("teeth").oninput = qReady;
+Array.prototype.forEach.call(document.querySelectorAll("#s2 .q[data-q]"), function (q) {
+  var key = q.getAttribute("data-q");
+  Array.prototype.forEach.call(q.querySelectorAll("button"), function (b) {
+    b.onclick = function () {
+      st.ans[key] = +b.getAttribute("data-v");
+      Array.prototype.forEach.call(q.querySelectorAll("button"), function (o) { o.setAttribute("aria-pressed", o === b); });
+      qReady();
+    };
+  });
+});
+$("q-back").onclick = function () { go(1); };
+
+/* ---------- tooth count on a photo (examiner aid: a person taps each tooth; the page only keeps the tally) ---------- */
+var tc = { base: 0, marks: [], img: null, url: null };
+function tcDraw() {
+  var cv = $("tc-cv"), g = cv.getContext("2d");
+  if (tc.img) {
+    g.drawImage(tc.img, 0, 0, cv.width, cv.height);
+    var R = Math.max(12, cv.width * 0.024);
+    tc.marks.forEach(function (m, i) {
+      g.beginPath(); g.arc(m.x * cv.width, m.y * cv.height, R, 0, 6.3); g.fillStyle = "rgba(244,114,48,.92)"; g.fill();
+      g.lineWidth = 2; g.strokeStyle = "#fff"; g.stroke();
+      g.fillStyle = "#fff"; g.font = "600 " + Math.round(R * 1.05) + "px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText(tc.base + i + 1, m.x * cv.width, m.y * cv.height + 1);
+    });
+  }
+  var n = tc.base + tc.marks.length;
+  $("tc-line").textContent = tc.img || tc.base ? t("tcLine").replace("{n}", n) : "";
+  $("tc-more").disabled = !tc.marks.length; $("tc-use").disabled = !(tc.img || tc.base);
+}
+function tcLoad(file) {
+  if (!file) return;
+  if (tc.url) URL.revokeObjectURL(tc.url);
+  tc.url = URL.createObjectURL(file);
+  var im = new Image();
+  im.onload = function () {
+    var cv = $("tc-cv"), w = Math.min(1200, im.naturalWidth || 1200);
+    cv.width = w; cv.height = Math.round(w * (im.naturalHeight || 900) / (im.naturalWidth || 1200));
+    tc.img = im; tc.marks = []; cv.hidden = false; tcDraw();
+  };
+  im.onerror = function () { $("tc-line").textContent = t("photoFail"); };
+  im.src = tc.url;
+}
+$("tc-file").onchange = function () { tcLoad(this.files[0]); this.value = ""; };
+$("tc-cv").onclick = function (ev) {
+  if (!tc.img) return;
+  var r = this.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height;
+  var R = Math.max(12, this.width * 0.024) / this.width * 1.3, asp = this.height / this.width, hit = -1;
+  tc.marks.forEach(function (m, i) { var dx = m.x - x, dy = (m.y - y) * asp; if (Math.sqrt(dx * dx + dy * dy) < R) hit = i; });
+  if (hit >= 0) tc.marks.splice(hit, 1); else tc.marks.push({ x: x, y: y });
+  tcDraw();
+};
+$("tc-more").onclick = function () { tc.base += tc.marks.length; tc.marks = []; tc.img = null; $("tc-cv").hidden = true; tcDraw(); $("tc-file").click(); };
+$("tc-use").onclick = function () { $("teeth").value = Math.min(32, tc.base + tc.marks.length); st.teethSource = "photo"; qReady(); };
+function tcReset() { if (tc.url) URL.revokeObjectURL(tc.url); tc = { base: 0, marks: [], img: null, url: null }; $("tc-cv").hidden = true; $("tc").open = false; tcDraw(); }
+$("tc-reset").onclick = function () { var o = $("tc").open; tcReset(); $("tc").open = o; };
+$("teeth").addEventListener("input", function () { st.teethSource = "entered"; });
+
+/* ---------- additional examiner checks: Tongue Coating Index and repetitive saliva swallowing test ---------- */
+var TCI_CUT = 50, RSST_CUT = 3, RSST_S = 30;
+st.ext = { tci: [null, null, null, null, null, null, null, null, null], rsst: null };
+var tciURL = null, rsstTimer = null;
+(function () {
+  for (var i = 0; i < 9; i++) (function (i) {
+    var b = document.createElement("button"); b.type = "button"; b.textContent = "–"; b.setAttribute("aria-label", "Tongue area " + (i + 1));
+    b.onclick = function () { var v = st.ext.tci[i]; st.ext.tci[i] = v === null ? 0 : (v + 1) % 3; extShow(); };
+    $("tci-grid").appendChild(b);
+  })(i);
+})();
+function tciValue() {
+  var s = 0; for (var i = 0; i < 9; i++) { if (st.ext.tci[i] === null) return null; s += st.ext.tci[i]; }
+  return s / 18 * 100;
+}
+function extShow() {
+  Array.prototype.forEach.call($("tci-grid").children, function (b, i) {
+    var v = st.ext.tci[i]; b.textContent = v === null ? "–" : v; if (v === null) b.removeAttribute("data-s"); else b.setAttribute("data-s", v);
+  });
+  var v = tciValue(), done = st.ext.tci.filter(function (x) { return x !== null; }).length;
+  $("tci-line").textContent = v === null ? (done ? t("tciPart").replace("{n}", done) : "") :
+    t("tciLine").replace("{v}", v.toFixed(0)) + " " + t(v >= TCI_CUT ? "tciHigh" : "tciLow");
+  if (st.ext.rsst !== null) {
+    $("rsst-n").textContent = st.ext.rsst;
+    $("rsst-line").textContent = rsstTimer ? "" : t("rsstLine").replace("{n}", st.ext.rsst) + " " + t(st.ext.rsst < RSST_CUT ? "rsstLow" : "rsstOk");
+  } else { $("rsst-n").textContent = "–"; $("rsst-line").textContent = ""; }
+}
+$("tci-file").onchange = function () {
+  var f = this.files[0]; this.value = ""; if (!f) return;
+  if (tciURL) URL.revokeObjectURL(tciURL);
+  tciURL = URL.createObjectURL(f); $("tci-img").src = tciURL; $("tci-img").hidden = false;
+};
+$("tci-clear").onclick = function () { for (var i = 0; i < 9; i++) st.ext.tci[i] = null; extShow(); };
+function rsstStop() { if (rsstTimer) { clearInterval(rsstTimer); rsstTimer = null; } $("rsst-tap").disabled = true; $("rsst-bar").style.width = "0"; }
+$("rsst-start").onclick = function () {
+  rsstStop(); st.ext.rsst = 0; $("rsst-tap").disabled = false; extShow();
+  var t0 = Date.now();
+  rsstTimer = setInterval(function () {
+    var f = (Date.now() - t0) / 1000 / RSST_S; $("rsst-bar").style.width = Math.min(100, f * 100) + "%";
+    if (f >= 1) { rsstStop(); $("rsst-bar").style.width = "100%"; extShow(); }
+  }, 100);
+};
+$("rsst-tap").onclick = function () { if (rsstTimer) { st.ext.rsst++; extShow(); } };
+function extReset() {
+  rsstStop(); st.ext = { tci: [null, null, null, null, null, null, null, null, null], rsst: null };
+  if (tciURL) { URL.revokeObjectURL(tciURL); tciURL = null; } $("tci-img").hidden = true; $("tci-img").removeAttribute("src"); $("ext").open = false; extShow();
+}
+$("q-next").onclick = function () { st.teeth = +$("teeth").value; st.saved = false; go(3); showResult(); };
+
+/* ---------- result ---------- */
+function scoreOF5(s) {
+  var measured = !!(s.odk && s.odk.ok);
+  var items = {
+    teeth: s.teeth < /*TEETH*/20/*END*/ ? 1 : 0,
+    chew: s.ans.chew, swallow: s.ans.swallow, dry: s.ans.dry,
+    art: measured ? (s.odk.rate < CUT ? 1 : 0) : (s.artSelf ? 1 : 0)
+  };
+  var total = items.teeth + items.chew + items.swallow + items.dry + items.art;
+  return { items: items, total: total, positive: total >= 2, measured: measured };
+}
+function showResult() {
+  var r = scoreOF5(st);
+  $("score").textContent = r.total;
+  $("r-pill").className = "pill " + (r.positive ? "warn" : "good");
+  $("r-pill").textContent = t(r.positive ? "rPos" : "rNeg");
+  $("r-text").textContent = t(r.positive ? "rPosText" : "rNegText");
+  var rows = [
+    ["teeth", t("iTeeth").replace("{n}", st.teeth)],
+    ["chew", t("iChew")], ["swallow", t("iSwallow")], ["dry", t("iDry")],
+    ["art", r.measured ? t("iArtM").replace("{r}", st.odk.rate.toFixed(1)).replace("{cut}", CUT.toFixed(1)) + (st.odk.edited ? " " + t("edited") : "") : t("iArtS")]
+  ];
+  $("r-items").innerHTML = "";
+  rows.forEach(function (row) {
+    var li = document.createElement("li"), d = document.createElement("span"), s = document.createElement("span");
+    d.className = "dot" + (r.items[row[0]] ? " hit" : ""); s.textContent = row[1] + " — " + t(r.items[row[0]] ? "pt1" : "pt0");
+    li.appendChild(d); li.appendChild(s); $("r-items").appendChild(li);
+  });
+  var ab = $("about"); ab.innerHTML = "";
+  ["about1", "about2", "about3", "about4", "about5"].forEach(function (k) { var p = document.createElement("p"); p.textContent = t(k); ab.appendChild(p); });
+  renderLog(); extShow(); tcDraw();
+}
+function summaryText() {
+  var r = scoreOF5(st), L = [];
+  L.push(t("brand") + " (OF-5) " + new Date().toISOString().slice(0, 10));
+  if ($("pid").value) L.push("ID: " + $("pid").value);
+  if (st.ref !== null && st.ref !== undefined) L.push(t("refShort") + ": " + st.ref + "/s");
+  L.push(t("rTitle") + ": " + r.total + "/5 " + t(r.positive ? "rPos" : "rNeg"));
+  L.push(t("sTeeth") + ": " + st.teeth + " (" + r.items.teeth + ")");
+  L.push(t("sChew") + ": " + r.items.chew + "; " + t("sSwallow") + ": " + r.items.swallow + "; " + t("sDry") + ": " + r.items.dry);
+  L.push(t("sArt") + ": " + (r.measured ? st.odk.rate.toFixed(1) + "/s, " + st.odk.count + " " + t("sSyll") + (st.odk.edited ? " " + t("edited") : "") : t("sSelf")) + " (" + r.items.art + ")");
+  var tv = tciValue();
+  if (tv !== null) L.push(t("tciLine").replace("{v}", tv.toFixed(0)) + " " + t(tv >= TCI_CUT ? "tciHigh" : "tciLow"));
+  if (st.ext.rsst !== null && !rsstTimer) L.push(t("rsstLine").replace("{n}", st.ext.rsst) + " " + t(st.ext.rsst < RSST_CUT ? "rsstLow" : "rsstOk"));
+  L.push(t("notDiagnosis"));
+  return L.join("\n");
+}
+function copyText(txt, okKey) {
+  var done = function (ok) { $("copied").hidden = false; $("copied").textContent = ok ? t(okKey) : t("copyFail") + "\n" + txt; $("copied").style.whiteSpace = "pre-wrap"; };
+  try { navigator.clipboard.writeText(txt).then(function () { done(true); }, function () { done(false); }); } catch (e) { done(false); }
+}
+function saveRow() {
+  if (st.saved) return; st.saved = true;
+  var r = scoreOF5(st);
+  st.log.push([$("pid").value || String(st.log.length + 1), new Date().toISOString().slice(0, 16), st.teeth, r.items.teeth, r.items.chew, r.items.swallow, r.items.dry,
+    r.measured ? st.odk.rate.toFixed(2) : "", st.ref !== null && st.ref !== undefined ? st.ref : "", r.measured ? st.odk.count : "", r.measured ? (st.odk.edited ? "edited" : "auto") : "self-report", r.items.art, r.total, r.positive ? 1 : 0, ODK_VERSION,
+    st.teethSource === "photo" ? "photo" : "entered", tciValue() === null ? "" : tciValue().toFixed(0), st.ext.rsst !== null && !rsstTimer ? st.ext.rsst : ""]);
+  persist();
+}
+var HEAD = ["id", "time", "teeth_n", "teeth", "chew", "swallow", "dry", "ta_per_s", "ref_ta_per_s", "ta_count", "art_source", "articulation", "of5_total", "of5_positive", "counter", "teeth_source", "tci_pct", "rsst_30s"];
+function renderLog() {
+  $("session").hidden = st.log.length === 0;
+  var tb = $("log"); tb.innerHTML = "";
+  [HEAD].concat(st.log).forEach(function (row, i) {
+    var tr = document.createElement("tr");
+    [0, 7, 8, 12, 13].forEach(function (c) { var td = document.createElement(i ? "td" : "th"); td.textContent = row[c]; tr.appendChild(td); });
+    tb.appendChild(tr);
+  });
+  var a = [], b = [];
+  st.log.forEach(function (row) { if (row[7] !== "" && row[8] !== "" && row[10] === "auto") { a.push(+row[7]); b.push(+row[8]); } });
+  var s = agreementStats(a, b, CUT), box = $("study-stats");
+  box.hidden = a.length === 0;
+  if (!s) box.textContent = t("studyFew").replace("{n}", a.length);
+  else box.textContent = t("studyStats").split("{n}").join(s.n).replace("{bias}", (s.bias >= 0 ? "+" : "") + s.bias.toFixed(2))
+    .replace("{lo}", s.loaLow.toFixed(2)).replace("{hi}", s.loaHigh.toFixed(2)).replace("{icc}", s.icc.toFixed(3))
+    .replace("{agree}", s.agree).replace("{kappa}", s.kappa.toFixed(2));
+}
+var clearArmed = false;
+$("clearlog").onclick = function () {
+  if (!clearArmed) { clearArmed = true; this.textContent = t("clearLog2"); return; }
+  clearArmed = false; st.log = []; persist(); this.textContent = t("clearLog"); renderLog();
+};
+$("copy").onclick = function () { copyText(summaryText(), "copied"); };
+$("copycsv").onclick = function () { copyText([HEAD].concat(st.log).map(function (r) { r = r.slice(); while (r.length < HEAD.length) r.push(""); return r.join(","); }).join("\n"), "copied"); };
+$("again").onclick = function () {
+  saveRow();
+  st.ans = {}; st.teeth = null; $("teeth").value = ""; $("pid").value = ""; $("copied").hidden = true;
+  Array.prototype.forEach.call(document.querySelectorAll("#s2 button[aria-pressed], [data-art]"), function (b) { b.setAttribute("aria-pressed", "false"); });
+  $("q-next").disabled = true; $("manual-next").disabled = true;
+  st.teethSource = null; tcReset(); extReset();
+  resetODK(); go(1);
+};
+applyLang(); go(0);
+if ("serviceWorker" in navigator && location.protocol === "https:" && window.top === window) {
+  navigator.serviceWorker.register("sw.js").catch(function () {});
+}
+/* Built-in self-test, reached only with ?selftest in the address of a locally opened copy:
+   makes a synthetic "ta" recording at a known rate and runs it through the same path as a real file. */
+(function () {
+  var m = /selftest(?:=(\w+))?(?:&rate=([\d.]+))?(?:&lang=(\w+))?/.exec(location.search); if (!m) return;
+  if (m[3]) { lang = m[3]; applyLang(); }
+  var sr = 44100, rate = +(m[2] || 6.4), n = Math.round(sr * 8.2), x = new Float32Array(n), tt = 1.0, k = 0;
+  while (tt < 7.3) {
+    var per = 1 / rate, i0 = Math.round(tt * sr), nn = Math.round(per * sr), nc = Math.round(Math.min(0.06, 0.32 * per) * sr);
+    for (var i = nc; i < nn; i++) { var u = (i - nc) / (nn - nc); x[i0 + i] = 0.5 * Math.min(1, u / 0.12) * (1 - 0.45 * u) * (Math.sin(6.2832 * 750 * i / sr) + 0.5 * Math.sin(6.2832 * 150 * i / sr)); }
+    tt += per; k++;
+  }
+  for (i = 0; i < n; i++) x[i] += 0.01 * (Math.random() - 0.5);
+  var buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), w = function (o, str) { for (var j = 0; j < str.length; j++) v.setUint8(o + j, str.charCodeAt(j)); };
+  w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
+  for (i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 32767, true);
+  go(1); onFile(new File([buf], "selftest.wav", { type: "audio/wav" }));
+  var wait = setInterval(function () {
+    if (!st.odk) return; clearInterval(wait);
+    document.title = "selftest rate=" + (st.odk.ok ? st.odk.rate.toFixed(2) : "fail") + " expected=" + rate;
+    if (m[1] === "result") { $("teeth").value = 17; st.ans = { chew: 0, swallow: 1, dry: 0 }; st.teeth = 17; go(3); showResult(); }
+  }, 100);
+})();
+</script>
+</body>
+</html>
