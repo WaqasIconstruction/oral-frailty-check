@@ -6,7 +6,7 @@ A phone-based screening app for oral frailty using the Oral Frailty 5-item Check
 
 | Version | Link | Contents |
 |---|---|---|
-| 3 (newest) | https://waqasiconstruction.github.io/oral-frailty-check/v3/ | Counter 2.1 (also reads slow, separate syllables), tooth tally on a photo, tongue coating score, 30-second saliva swallowing test |
+| 3 (newest) | https://waqasiconstruction.github.io/oral-frailty-check/v3/ | Quick check and full examination modes; counter 2.1 (also reads slow, separate syllables); "pa" and "ka" syllable tests; tooth tally on a photo, tongue coating score, 30-second saliva swallowing test |
 | 2 | https://waqasiconstruction.github.io/oral-frailty-check/ | Counter 2.0, OF-5 checklist, camera test, agreement study mode |
 
 To install either one, open its link on the phone and choose "Add to Home Screen" (iPhone, Safari) or "Install app" (Android, Chrome). The two versions install as separate apps and keep separate session tables.
