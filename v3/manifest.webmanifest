@@ -6,7 +6,7 @@
  "scope": "./",
  "display": "standalone",
  "background_color": "#f4f6f8",
- "theme_color": "#0e3d7e",
+ "theme_color": "#0b6b5d",
  "description": "Oral Frailty 5-item Checklist (OF-5) with a phone-measured speech rate test. English and Japanese.",
  "icons": [
   {
